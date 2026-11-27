@@ -1,0 +1,272 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h2 class="h4 mb-0">Gestión Préstamos</h2>
+  <button class="btn btn-success btn-sm" (click)="nuevo()">➕ Nuevo Préstamo</button>
+</div>
+
+@if (mensaje()) {
+  <div class="alert alert-success py-2 d-flex justify-content-between align-items-center">
+    <span>{{ mensaje() }}</span>
+    <button type="button" class="btn-close" aria-label="Cerrar" (click)="mensaje.set(null)"></button>
+  </div>
+}
+@if (error()) {
+  <div class="alert alert-danger py-2 d-flex justify-content-between align-items-center">
+    <span>{{ error() }}</span>
+    <button type="button" class="btn-close" aria-label="Cerrar" (click)="error.set(null)"></button>
+  </div>
+}
+
+<!-- [1] fecha inicio, [2] fecha fin, [3] estudiante, [4] Activos / Bajas / Todos -->
+<div class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-2">
+    <label class="form-label small mb-1">Fecha Inicio</label>
+    <input type="date" class="form-control form-control-sm" [value]="fechaIni()"
+      (change)="fechaIni.set($any($event.target).value); recargar()" />
+  </div>
+  <div class="col-6 col-md-2">
+    <label class="form-label small mb-1">Fecha Fin</label>
+    <input type="date" class="form-control form-control-sm" [value]="fechaFin()"
+      (change)="fechaFin.set($any($event.target).value); recargar()" />
+  </div>
+  <div class="col-12 col-md-4">
+    <label class="form-label small mb-1">Estudiante</label>
+    <input type="text" class="form-control form-control-sm" placeholder="Nombre y apellido, Enter..."
+      [value]="estudianteFiltro()" (input)="estudianteFiltro.set($any($event.target).value)" (keyup.enter)="recargar()" />
+  </div>
+  <div class="col-12 col-md-4">
+    <label class="form-label small mb-1 d-block">Estado</label>
+    <div class="btn-group btn-group-sm" role="group">
+      <input type="radio" class="btn-check" name="estadoPres" id="p-activos" [checked]="estadoFiltro() === '1'" (change)="onCambioEstado('1')" />
+      <label class="btn btn-outline-success" for="p-activos">Activos</label>
+      <input type="radio" class="btn-check" name="estadoPres" id="p-bajas" [checked]="estadoFiltro() === '0'" (change)="onCambioEstado('0')" />
+      <label class="btn btn-outline-danger" for="p-bajas">Bajas</label>
+      <input type="radio" class="btn-check" name="estadoPres" id="p-todos" [checked]="estadoFiltro() === ''" (change)="onCambioEstado('')" />
+      <label class="btn btn-outline-secondary" for="p-todos">Todos</label>
+    </div>
+  </div>
+</div>
+
+@if (cargando()) {
+  <p>Cargando...</p>
+} @else {
+  <div class="table-responsive">
+    <table class="table table-striped table-hover align-middle bg-white shadow-sm">
+      <thead class="table-light">
+        <tr>
+          <th class="text-center">#</th>
+          <th>CodPres.</th>
+          <th>Fecha</th>
+          <th>Estudiante</th>
+          <th>F. Inicio</th>
+          <th>F. Fin</th>
+          <th>Tipo Pres.</th>
+          <th class="text-center">Estado</th>
+          <th class="text-center">B</th>
+          <th class="text-center">V</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of items(); track p.codp) {
+          <tr [class.table-primary]="seleccionado()?.codp === p.codp">
+            <td class="text-center">
+              <input type="radio" name="prestamoSel" [checked]="seleccionado()?.codp === p.codp" (change)="seleccionar(p)" />
+            </td>
+            <td>{{ p.codp }}</td>
+            <td>{{ mostrarFecha(p.fecha) }}</td>
+            <td>{{ p.estudiante }}</td>
+            <td>{{ mostrarFecha(p.fini) }}</td>
+            <td>{{ mostrarFecha(p.ffin) }}</td>
+            <td>{{ tipoTexto(p.tipopres) }}</td>
+            <td class="text-center">
+              <span [title]="p.estado === 1 ? 'Activo' : 'De baja'">{{ p.estado === 1 ? '👍' : '👎' }}</span>
+            </td>
+            <td class="text-center">
+              @if (p.estado === 1) {
+                <button class="btn btn-sm btn-outline-danger" title="Eliminar" (click)="eliminar(p)">🗑️</button>
+              }
+            </td>
+            <td class="text-center">
+              <button class="btn btn-sm btn-outline-secondary" title="Comprobante de préstamo" (click)="verComprobante(p)">🖨️</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="10" class="text-center text-secondary">Sin registros</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- [5] Paginador: 15 elementos por pagina -->
+  <app-paginador [pagina]="pagina()" [totalPaginas]="totalPaginas()" [totalElementos]="totalElementos()" (cambiar)="irAPagina($event)" />
+}
+
+<!-- ============ DETALLE DE PRESTAMO ============ -->
+<div class="card shadow-sm mt-4">
+  <div class="card-body">
+    <h3 class="h6 text-uppercase mb-2">
+      Detalle de préstamo
+      @if (seleccionado(); as s) {
+        <span class="text-secondary">— N° {{ s.codp }}</span>
+      }
+    </h3>
+    @if (!seleccionado()) {
+      <p class="text-secondary mb-0">Seleccione un préstamo de la lista.</p>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light">
+            <tr><th>Cod.Inv.</th><th>Título Ejemplar</th><th class="text-center">Estado</th></tr>
+          </thead>
+          <tbody>
+            @for (d of detalle(); track d.codinv) {
+              <tr>
+                <td>{{ d.codinv }}</td>
+                <td>{{ d.titulo }}</td>
+                <td class="text-center">
+                  <span [title]="d.estado === 1 ? 'Prestado' : 'Devuelto'">{{ d.estado === 1 ? '📕 Prestado' : '✅ Devuelto' }}</span>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="3" class="text-center text-secondary">Sin ejemplares</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- ============ B-12.1 Nuevo Prestamo ============ -->
+@if (formAbierto()) {
+  <div class="modal fade show d-block modal-fondo" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Nuevo Préstamo ..</h5>
+          <button type="button" class="btn-close" aria-label="Cerrar" (click)="cerrarForm()"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-2">
+            <div class="col-12 col-md-4">
+              <label class="form-label mb-1">Fecha</label>
+              <input type="date" class="form-control" [value]="fFecha()" (change)="fFecha.set($any($event.target).value)" />
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label mb-1">Fecha Inicio</label>
+              <input type="date" class="form-control" [value]="fIni()" (change)="fIni.set($any($event.target).value)" />
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label mb-1">Fecha Fin</label>
+              <input type="date" class="form-control" [value]="fFin()" (change)="fFin.set($any($event.target).value)" />
+            </div>
+
+            <div class="col-12">
+              <label class="form-label mb-1 d-block">Tipo Préstamo</label>
+              <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" name="tipoPres" id="tp-sala" [checked]="fTipo() === 2" (change)="fTipo.set(2)" />
+                <label class="form-check-label" for="tp-sala">En Sala</label>
+              </div>
+              <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" name="tipoPres" id="tp-dom" [checked]="fTipo() === 1" (change)="fTipo.set(1)" />
+                <label class="form-check-label" for="tp-dom">Domicilio</label>
+              </div>
+            </div>
+
+            <div class="col-12 col-md-5">
+              <label class="form-label mb-1">Buscar estudiante</label>
+              <input type="text" class="form-control" placeholder="Nombre o CI, Enter..."
+                [value]="filtroEst()" (input)="filtroEst.set($any($event.target).value)" (keyup.enter)="buscarEstudiantes()" />
+            </div>
+            <div class="col-12 col-md-7">
+              <label class="form-label mb-1">Estudiante</label>
+              <select class="form-select" (change)="fCi.set($any($event.target).value)">
+                <option value="" [selected]="fCi() === ''">Seleccionar Estudiante</option>
+                @for (e of estudiantes(); track e.ci) {
+                  <option [value]="e.ci" [selected]="e.ci === fCi()">{{ e.nombre }} (CI {{ e.ci }})</option>
+                }
+              </select>
+            </div>
+
+            <!-- DETALLE EJEMPLARES: + agrega una fila, x la elimina; los combos solo listan ejemplares LIBRES -->
+            <div class="col-12 mt-2">
+              <div class="border rounded p-2">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <strong>Detalle ejemplares</strong>
+                  <button type="button" class="btn btn-sm btn-outline-primary" title="Agregar ejemplar" (click)="agregarFila()">➕</button>
+                </div>
+                @for (f of filas(); track $index) {
+                  <div class="d-flex gap-2 mb-1 align-items-center">
+                    <span class="text-secondary small" style="min-width: 3.5rem">{{ f > 0 ? f : '—' }}</span>
+                    <select class="form-select form-select-sm" (change)="cambiarFila($index, $any($event.target).value)">
+                      <option value="0" [selected]="f === 0">Seleccionar ejemplar ..</option>
+                      @for (l of opcionesFila($index); track l.codinv) {
+                        <option [value]="l.codinv" [selected]="l.codinv === f">{{ l.codinv }} - {{ l.titulo }}</option>
+                      }
+                    </select>
+                    <button type="button" class="btn btn-sm btn-outline-danger" title="Quitar ejemplar" (click)="quitarFila($index)">❌</button>
+                  </div>
+                }
+                @if (libres().length === 0) {
+                  <div class="text-warning small">No hay ejemplares libres para prestar.</div>
+                }
+              </div>
+            </div>
+          </div>
+
+          @if (formError()) {
+            <div class="alert alert-danger py-2 mt-3 mb-0">{{ formError() }}</div>
+          }
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="cerrarForm()">Cancelar</button>
+          <button type="button" class="btn btn-primary" [disabled]="guardando()" (click)="guardar()">
+            {{ guardando() ? 'Guardando...' : 'Guardar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ============ V: comprobante de prestamo (imprimible) ============ -->
+@if (comprobante(); as c) {
+  <div class="modal fade show d-block modal-fondo" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content zona-impresion">
+        <div class="modal-header">
+          <h5 class="modal-title">Comprobante de Préstamo N° {{ c.codp }}</h5>
+          <button type="button" class="btn-close no-imprimir" aria-label="Cerrar" (click)="cerrarComprobante()"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-1"><strong>Fecha:</strong> {{ mostrarFecha(c.fecha) }}</p>
+          <p class="mb-1"><strong>Estudiante:</strong> {{ c.estudiante }} (CI {{ c.ci }})</p>
+          <p class="mb-1"><strong>Tipo de préstamo:</strong> {{ tipoTexto(c.tipopres) }}</p>
+          <p class="mb-1"><strong>Desde:</strong> {{ mostrarFecha(c.fini) }} <strong class="ms-2">Hasta:</strong> {{ mostrarFecha(c.ffin) }}</p>
+          <p class="mb-2"><strong>Registrado por:</strong> {{ c.registradoPor }}</p>
+          <table class="table table-sm table-bordered mb-0">
+            <thead class="table-light"><tr><th>Cod.Inv.</th><th>Título</th><th>Estado</th></tr></thead>
+            <tbody>
+              @for (d of c.detalle; track d.codinv) {
+                <tr>
+                  <td>{{ d.codinv }}</td>
+                  <td>{{ d.titulo }}</td>
+                  <td>{{ d.estado === 1 ? 'Prestado' : 'Devuelto' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <p class="mt-2 mb-0"><strong>Estado del préstamo:</strong> {{ c.estado === 1 ? 'Activo' : 'De baja' }}</p>
+        </div>
+        <div class="modal-footer no-imprimir">
+          <button type="button" class="btn btn-outline-secondary" (click)="imprimir()">🖨️ Imprimir</button>
+          <button type="button" class="btn btn-secondary" (click)="cerrarComprobante()">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ============ B-5: ventana de dialogo generica (confirmacion) ============ -->
+@if (confirmacion(); as c) {
+  <app-confirm-dialog [mensaje]="c.mensaje" (aceptar)="confirmar()" (cancelar)="cancelarConfirmacion()" />
+}

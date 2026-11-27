@@ -1,0 +1,26 @@
+* { box-sizing: border-box; }
+
+/*
+ * Tipografia responsive: el tamano base de letra (1rem) se achica o agranda
+ * suavemente segun el ancho de la ventana, entre un minimo de 12px y un
+ * maximo de 16px. Como Bootstrap y todo nuestro CSS usan "rem", TODO el
+ * texto de la app (botones, tablas, menu, etc.) escala junto con esto.
+ */
+html {
+  font-size: clamp(12px, 0.3vw + 11px, 16px);
+}
+
+html, body { height: 100%; margin: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+body { background-color: #f4f6f8; color: #1f2937; }
+a { color: inherit; text-decoration: none; }
+
+/*
+ * Impresion (icono V de Autores): al imprimir solo se ve el recuadro con la clase
+ * "zona-impresion"; lo marcado con "no-imprimir" (botones) se oculta.
+ */
+@media print {
+  body * { visibility: hidden; }
+  .zona-impresion, .zona-impresion * { visibility: visible; }
+  .zona-impresion { position: absolute; left: 0; top: 0; width: 100%; border: 0; }
+  .no-imprimir { display: none !important; }
+}

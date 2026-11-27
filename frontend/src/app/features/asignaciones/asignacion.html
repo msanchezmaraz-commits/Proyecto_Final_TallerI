@@ -1,0 +1,101 @@
+<h2 class="h4 mb-3">{{ cfg.titulo }}</h2>
+
+@if (error()) {
+  <div class="alert alert-danger py-2 d-flex justify-content-between align-items-center">
+    <span>{{ error() }}</span>
+    <button type="button" class="btn-close" aria-label="Cerrar" (click)="error.set(null)"></button>
+  </div>
+}
+
+<div class="row g-3">
+  <!-- ================= Izquierda: radio ================= -->
+  <div class="col-12 col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <h3 class="h5 text-center mb-3">{{ cfg.tituloIzq }}</h3>
+
+        <label class="form-label small mb-1">{{ cfg.filtroIzq }}</label>
+        <input type="text" class="form-control form-control-sm mb-2" placeholder="Escribe y presiona Enter..."
+          [value]="filtroIzq()" (input)="filtroIzq.set($any($event.target).value)" (keyup.enter)="onFiltroIzq()" />
+
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle bg-white mb-2">
+            <thead class="table-light">
+              <tr><th class="text-center" style="width: 3rem">#</th><th>{{ cfg.encabIzq }}</th></tr>
+            </thead>
+            <tbody>
+              @for (p of principales(); track p.id) {
+                <tr [class.table-primary]="seleccionado()?.id === p.id" (click)="seleccionar(p)" role="button">
+                  <td class="text-center">
+                    <input type="radio" [name]="'sel-' + tipo" [checked]="seleccionado()?.id === p.id" (change)="seleccionar(p)" />
+                  </td>
+                  <td>{{ p.nombre }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="2" class="text-center text-secondary">Sin registros</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-paginador [pagina]="paginaIzq()" [totalPaginas]="totalPaginasIzq()" [totalElementos]="totalElementosIzq()" (cambiar)="irAPaginaIzq($event)" />
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Derecha: checks ================= -->
+  <div class="col-12 col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <h3 class="h5 text-center mb-3">{{ cfg.tituloDer }}</h3>
+
+        <div class="row g-2 align-items-end mb-2">
+          <div class="col-12 col-sm-6">
+            <label class="form-label small mb-1">{{ cfg.filtroDer }}</label>
+            <input type="text" class="form-control form-control-sm" placeholder="Escribe y presiona Enter..."
+              [value]="filtroDer()" (input)="filtroDer.set($any($event.target).value)" (keyup.enter)="onFiltroDer()" />
+          </div>
+          <div class="col-12 col-sm-6">
+            <div class="btn-group btn-group-sm" role="group">
+              <input type="radio" class="btn-check" [name]="'modo-' + tipo" [id]="'modo-si-' + tipo" [checked]="modo() === 'SI'" (change)="onCambioModo('SI')" />
+              <label class="btn btn-outline-success" [for]="'modo-si-' + tipo">SI asignados</label>
+              <input type="radio" class="btn-check" [name]="'modo-' + tipo" [id]="'modo-no-' + tipo" [checked]="modo() === 'NO'" (change)="onCambioModo('NO')" />
+              <label class="btn btn-outline-danger" [for]="'modo-no-' + tipo">NO asignados</label>
+              <input type="radio" class="btn-check" [name]="'modo-' + tipo" [id]="'modo-todos-' + tipo" [checked]="modo() === 'TODOS'" (change)="onCambioModo('TODOS')" />
+              <label class="btn btn-outline-secondary" [for]="'modo-todos-' + tipo">Todos</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle bg-white mb-2">
+            <thead class="table-light">
+              <tr><th class="text-center" style="width: 3rem">#</th><th>{{ cfg.encabDer }}</th>@if (cfg.mostrarExtra) {<th>ENLACE</th>}</tr>
+            </thead>
+            <tbody>
+              @if (!seleccionado()) {
+                <tr><td [attr.colspan]="cfg.mostrarExtra ? 3 : 2" class="text-center text-secondary">Seleccione un elemento de la lista de la izquierda</td></tr>
+              } @else {
+                @for (it of items(); track it.id) {
+                  <tr>
+                    <td class="text-center">
+                      <input type="checkbox" class="form-check-input" [checked]="it.asignado" (change)="alternar(it, $any($event.target).checked)" />
+                    </td>
+                    <td>{{ it.nombre }}</td>
+                    @if (cfg.mostrarExtra) {
+                      <td class="text-secondary small">{{ it.extra }}</td>
+                    }
+                  </tr>
+                } @empty {
+                  <tr><td [attr.colspan]="cfg.mostrarExtra ? 3 : 2" class="text-center text-secondary">Sin registros</td></tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (seleccionado()) {
+          <app-paginador [pagina]="paginaDer()" [totalPaginas]="totalPaginasDer()" [totalElementos]="totalElementosDer()" (cambiar)="irAPaginaDer($event)" />
+        }
+      </div>
+    </div>
+  </div>
+</div>

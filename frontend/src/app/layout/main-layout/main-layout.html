@@ -1,0 +1,154 @@
+<div class="d-flex vh-100">
+
+
+  @if (sidebarAbierto()) {
+    <div class="sidebar-overlay d-md-none" (click)="toggleSidebar()"></div>
+  }
+
+  <aside
+    class="sidebar bg-dark text-white flex-shrink-0 d-flex flex-column"
+    [class.sidebar-abierta]="sidebarAbierto()"
+  >
+    <div class="text-center py-3 fs-2">📚</div>
+
+    <nav class="px-2 d-flex flex-column gap-2">
+      @if (!authService.isAuthenticated()) {
+        <p class="text-secondary small px-2">Inicia sesión para ver las opciones del sistema</p>
+      } @else {
+        @for (grupo of grupos(); track grupo.nombreGrupo) {
+          <div class="bg-body-tertiary bg-opacity-10 rounded overflow-hidden">
+            <button
+              type="button"
+              class="btn d-flex align-items-center justify-content-between w-100 gap-2 px-3 py-2 bg-secondary bg-opacity-25 fw-semibold small text-white rounded-0 border-0"
+              (click)="toggleGrupo(grupo.nombreGrupo)"
+            >
+              <span>{{ grupo.nombreGrupo }}</span>
+              <span>{{ grupoAbierto(grupo.nombreGrupo) ? '−' : '+' }}</span>
+            </button>
+            @if (grupoAbierto(grupo.nombreGrupo)) {
+              <div class="d-flex flex-column py-1">
+                @for (opcion of grupo.opciones; track opcion.url) {
+                  <a
+                    [routerLink]="opcion.url"
+                    (click)="sidebarAbierto.set(false)"
+                    class="text-decoration-none text-light px-3 py-2 small link-menu"
+                  >
+                    {{ opcion.nombre }}
+                  </a>
+                }
+              </div>
+            }
+          </div>
+        } @empty {
+          <p class="text-secondary small px-2">Sin opciones para este rol</p>
+        }
+      }
+    </nav>
+  </aside>
+
+  <div class="flex-grow-1 d-flex flex-column overflow-auto">
+    <header class="navbar navbar-light bg-white border-bottom px-3 position-relative">
+      <button
+        class="btn btn-outline-secondary d-md-none me-2"
+        type="button"
+        (click)="toggleSidebar()"
+        aria-label="Mostrar menú"
+      >
+        ☰
+      </button>
+
+      <span class="fecha-literal text-body-secondary small d-none d-sm-inline">
+  {{ hoy | date: "d 'de' MMMM 'de' y" : undefined : 'es' }}
+</span>
+
+      <div class="ms-auto d-flex align-items-center gap-2 position-relative">
+        @if (authService.isAuthenticated()) {
+          <select
+            class="form-select form-select-sm w-auto"
+            [value]="rolSeleccionado()"
+            (change)="onCambioRol($any($event.target).value)"
+          >
+            @for (rol of roles(); track rol) {
+              <option [value]="rol">{{ rol }}</option>
+            }
+          </select>
+        }
+        <button
+          class="btn btn-primary rounded-circle icono-usuario"
+          (click)="togglePanel()"
+          aria-label="Opciones de usuario"
+        >
+          @if (authService.isAuthenticated()) {
+            <img
+              [src]="fotoService.url(authService.currentUser()?.codper)"
+              class="icono-foto rounded-circle"
+              alt="Foto"
+            />
+          } @else {
+            👤
+          }
+        </button>
+
+        <!-- [4] Panel/dialogo B-3 -->
+        @if (panelAbierto()) {
+          <div class="overlay" (click)="cerrarPanel()"></div>
+          <div class="card shadow panel-usuario">
+            <div class="card-body text-center d-flex flex-column align-items-center gap-2">
+              @if (authService.isAuthenticated()) {
+                <img
+                  [src]="fotoService.url(authService.currentUser()?.codper)"
+                  class="foto-panel rounded-circle"
+                  alt="Foto"
+                />
+                <div class="d-flex gap-3">
+                  <button class="btn btn-link btn-sm p-0" (click)="abrirFoto('cambiar')">Cambiar foto</button>
+                  <button class="btn btn-link btn-sm p-0 text-danger" (click)="abrirFoto('eliminar')">Eliminar foto</button>
+                </div>
+              } @else {
+                <div class="foto-placeholder rounded-circle d-flex align-items-center justify-content-center fs-3">
+                  👤
+                </div>
+              }
+              <span class="fw-semibold">
+                {{ authService.isAuthenticated() ? authService.currentUser()?.user : 'Invitado' }}
+              </span>
+              @if (authService.isAuthenticated()) {
+                <span class="text-secondary small">
+                  {{ authService.currentUser()?.username }} · CI {{ authService.currentUser()?.cedula }}
+                </span>
+              }
+
+              @if (authService.isAuthenticated()) {
+                <button class="btn btn-primary w-100" (click)="desconectar()">Desconectar</button>
+              } @else {
+                <button class="btn btn-primary w-100" (click)="abrirLoginModal()">Conectarse</button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </header>
+
+    <!-- [2] area de contenidos -->
+    <main class="content-area p-3 p-md-4 flex-grow-1">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>
+
+<!-- Modal de login (B-3.1), se muestra ENCIMA de la pantalla principal, sin navegar a otra ruta -->
+@if (loginModalAbierto()) {
+  <app-login-modal
+    (loginExitoso)="alLoginExitoso()"
+    (cerrar)="cerrarLoginModal()"
+  ></app-login-modal>
+}
+
+<!-- B-3.2: modificar / eliminar la foto del usuario conectado -->
+@if (fotoModal(); as modo) {
+  <app-foto-modal
+    [modo]="modo"
+    (hecho)="cerrarFoto()"
+    (cerrar)="cerrarFoto()"
+  ></app-foto-modal>
+}

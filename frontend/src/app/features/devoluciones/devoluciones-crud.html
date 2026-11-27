@@ -1,0 +1,134 @@
+<h2 class="h4 mb-3">Gestión Devoluciones</h2>
+
+@if (mensaje()) {
+  <div class="alert alert-success py-2 d-flex justify-content-between align-items-center">
+    <span>{{ mensaje() }}</span>
+    <button type="button" class="btn-close" aria-label="Cerrar" (click)="mensaje.set(null)"></button>
+  </div>
+}
+@if (error()) {
+  <div class="alert alert-danger py-2 d-flex justify-content-between align-items-center">
+    <span>{{ error() }}</span>
+    <button type="button" class="btn-close" aria-label="Cerrar" (click)="error.set(null)"></button>
+  </div>
+}
+
+<!-- [1] fecha inicio, [2] fecha fin, [3] estudiante, [5] nro., [4] Devueltos / Prestados -->
+<div class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-2">
+    <label class="form-label small mb-1">Fecha Inicio</label>
+    <input type="date" class="form-control form-control-sm" [value]="fechaIni()"
+      (change)="fechaIni.set($any($event.target).value); recargar()" />
+  </div>
+  <div class="col-6 col-md-2">
+    <label class="form-label small mb-1">Fecha Fin</label>
+    <input type="date" class="form-control form-control-sm" [value]="fechaFin()"
+      (change)="fechaFin.set($any($event.target).value); recargar()" />
+  </div>
+  <div class="col-12 col-md-3">
+    <label class="form-label small mb-1">Estudiante</label>
+    <input type="text" class="form-control form-control-sm" placeholder="Nombre y apellido, Enter..."
+      [value]="estudianteFiltro()" (input)="estudianteFiltro.set($any($event.target).value)" (keyup.enter)="recargar()" />
+  </div>
+  <div class="col-6 col-md-2">
+    <label class="form-label small mb-1">Nro. Préstamo / Inv.</label>
+    <input type="text" class="form-control form-control-sm" placeholder="Enter..."
+      [value]="nro()" (input)="nro.set($any($event.target).value)" (keyup.enter)="recargar()" />
+  </div>
+  <div class="col-6 col-md-3">
+    <label class="form-label small mb-1 d-block">Situación</label>
+    <div class="btn-group btn-group-sm" role="group">
+      <input type="radio" class="btn-check" name="situacion" id="d-prestados" [checked]="situacion() === 'P'" (change)="onCambioSituacion('P')" />
+      <label class="btn btn-outline-warning" for="d-prestados">Prestados</label>
+      <input type="radio" class="btn-check" name="situacion" id="d-devueltos" [checked]="situacion() === 'D'" (change)="onCambioSituacion('D')" />
+      <label class="btn btn-outline-success" for="d-devueltos">Devueltos</label>
+    </div>
+  </div>
+</div>
+
+@if (cargando()) {
+  <p>Cargando...</p>
+} @else {
+  <div class="table-responsive">
+    <table class="table table-striped table-hover align-middle bg-white shadow-sm">
+      <thead class="table-light">
+        <tr>
+          <th class="text-center">#</th>
+          <th>CodPres.</th>
+          <th>Fecha</th>
+          <th>Estudiante</th>
+          <th>F. Inicio</th>
+          <th>F. Fin</th>
+          <th>Tipo Pres.</th>
+          <th class="text-center">Pendientes</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of items(); track p.codp) {
+          <tr [class.table-primary]="seleccionado()?.codp === p.codp">
+            <td class="text-center">
+              <input type="radio" name="devPrestamoSel" [checked]="seleccionado()?.codp === p.codp" (change)="seleccionar(p)" />
+            </td>
+            <td>{{ p.codp }}</td>
+            <td>{{ mostrarFecha(p.fecha) }}</td>
+            <td>{{ p.estudiante }}</td>
+            <td>{{ mostrarFecha(p.fini) }}</td>
+            <td>{{ mostrarFecha(p.ffin) }}</td>
+            <td>{{ tipoTexto(p.tipopres) }}</td>
+            <td class="text-center">{{ p.pendientes }} de {{ p.cantidad }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8" class="text-center text-secondary">Sin registros</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <app-paginador [pagina]="pagina()" [totalPaginas]="totalPaginas()" [totalElementos]="totalElementos()" (cambiar)="irAPagina($event)" />
+}
+
+<!-- ============ DETALLE DE PRESTAMO ============ -->
+<div class="card shadow-sm mt-4">
+  <div class="card-body">
+    <h3 class="h6 text-uppercase mb-2">
+      Detalle de préstamo
+      @if (seleccionado(); as s) {
+        <span class="text-secondary">— N° {{ s.codp }}</span>
+      }
+    </h3>
+    @if (!seleccionado()) {
+      <p class="text-secondary mb-0">Seleccione un préstamo de la lista.</p>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-2">
+          <thead class="table-light">
+            <tr><th>Cod.Inv.</th><th>Título Ejemplar</th><th class="text-center">Devolver</th></tr>
+          </thead>
+          <tbody>
+            @for (d of detalle(); track d.codinv) {
+              <tr>
+                <td>{{ d.codinv }}</td>
+                <td>{{ d.titulo }}</td>
+                <td class="text-center">
+                  <input type="checkbox" class="form-check-input" [checked]="estaMarcado(d)" [disabled]="d.estado !== 1"
+                    [title]="d.estado === 1 ? 'Marcar para devolver' : 'Ya devuelto'"
+                    (change)="alternar(d, $any($event.target).checked)" />
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="3" class="text-center text-secondary">Sin ejemplares</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="text-center">
+        <button type="button" class="btn btn-primary" [disabled]="guardando() || marcados().length === 0" (click)="guardarDevolucion()">
+          {{ guardando() ? 'Guardando...' : 'Guardar Devolución' }}
+        </button>
+      </div>
+    }
+  </div>
+</div>
+
+@if (confirmacion(); as c) {
+  <app-confirm-dialog [mensaje]="c.mensaje" (aceptar)="confirmar()" (cancelar)="cancelarConfirmacion()" />
+}

@@ -1,0 +1,31 @@
+.modal-fondo {
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1050;
+  overflow-y: auto;
+}
+
+/* El dialogo de confirmacion (B-5) debe quedar siempre encima de cualquier otro modal */
+.modal-confirmacion {
+  z-index: 1060;
+}
+
+.foto-mini {
+  width: 2.5rem;
+  height: 2.5rem;
+  object-fit: cover;
+  background: #e5e7eb;
+}
+
+.foto-form {
+  width: 4.5rem;
+  height: 4.5rem;
+  object-fit: cover;
+  background: #e5e7eb;
+}
+
+.foto-detalle {
+  width: 7rem;
+  height: 7rem;
+  object-fit: cover;
+  background: #e5e7eb;
+}

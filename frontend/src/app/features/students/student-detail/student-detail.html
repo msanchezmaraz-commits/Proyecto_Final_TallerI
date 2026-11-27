@@ -1,0 +1,13 @@
+<a routerLink="/usuarios" class="d-inline-block mb-3">&larr; Volver</a>
+
+@if (usuario(); as u) {
+  <div class="card shadow-sm" style="max-width: 30rem;">
+    <div class="card-body">
+      <h2 class="h5 mb-3">{{ u.nombreCompleto }}</h2>
+      <p class="mb-1"><strong>Login:</strong> {{ u.login }}</p>
+      <p class="mb-1"><strong>CI:</strong> {{ u.cedula }}</p>
+      <p class="mb-1"><strong>Roles:</strong> {{ u.roles.join(', ') }}</p>
+      <p class="mb-0"><strong>Estado:</strong> {{ u.estado === 1 ? 'Activo' : 'Anulado' }}</p>
+    </div>
+  </div>
+}

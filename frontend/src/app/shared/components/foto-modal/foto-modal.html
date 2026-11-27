@@ -1,0 +1,67 @@
+<div class="modal fade show d-block modal-fondo" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">{{ modo === 'cambiar' ? 'Modificar Foto' : 'Eliminar Foto' }}</h5>
+        <button type="button" class="btn-close" aria-label="Cerrar" (click)="cerrar.emit()"></button>
+      </div>
+
+      <div class="modal-body">
+        @if (modo === 'cambiar') {
+          <input
+            #selector
+            type="file"
+            class="d-none"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            (change)="onArchivo($event)"
+          />
+
+          <label class="form-label">Nueva Foto:</label>
+          <div class="input-group mb-3">
+            <input
+              type="text"
+              class="form-control"
+              [value]="archivo()?.name ?? ''"
+              placeholder="Ningún archivo seleccionado"
+              readonly
+            />
+            <button type="button" class="btn btn-outline-secondary" (click)="selector.click()">Browse</button>
+          </div>
+
+          <div class="text-center">
+            <img
+              [src]="vistaPrevia() ?? fotoService.url(codper)"
+              class="foto-preview rounded-circle"
+              alt="Foto"
+            />
+          </div>
+          <p class="text-secondary small text-center mt-2 mb-0">
+            La foto se guarda en el backend con el código de la persona (codper = {{ codper }}).
+          </p>
+        } @else {
+          <div class="text-center">
+            <img [src]="fotoService.url(codper)" class="foto-preview rounded-circle mb-3" alt="Foto actual" />
+            <p class="mb-0">¿Seguro de eliminar la foto?</p>
+            <p class="text-secondary small mb-0">Después se mostrará la foto por defecto.</p>
+          </div>
+        }
+
+        @if (error()) {
+          <div class="alert alert-danger py-2 mt-3 mb-0">{{ error() }}</div>
+        }
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="cerrar.emit()">Cancelar</button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="guardando() || (modo === 'cambiar' && !archivo())"
+          (click)="aceptar()"
+        >
+          {{ guardando() ? 'Guardando...' : (modo === 'cambiar' ? 'Modificar' : 'Aceptar') }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,34 @@
+<h2 class="h4 mb-3">Usuarios del sistema</h2>
+
+@if (cargando()) {
+  <p>Cargando...</p>
+} @else {
+  <div class="table-responsive">
+    <table class="table table-striped table-hover align-middle bg-white shadow-sm rounded">
+      <thead class="table-light">
+        <tr>
+          <th>Login</th>
+          <th>Nombre</th>
+          <th>CI</th>
+          <th>Roles</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (u of usuarios(); track u.login) {
+          <tr>
+            <td><a [routerLink]="[u.login]">{{ u.login }}</a></td>
+            <td>{{ u.nombreCompleto }}</td>
+            <td>{{ u.cedula }}</td>
+            <td>{{ u.roles.join(', ') }}</td>
+            <td>
+              <span class="badge" [class.text-bg-success]="u.estado === 1" [class.text-bg-secondary]="u.estado !== 1">
+                {{ u.estado === 1 ? 'Activo' : 'Anulado' }}
+              </span>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

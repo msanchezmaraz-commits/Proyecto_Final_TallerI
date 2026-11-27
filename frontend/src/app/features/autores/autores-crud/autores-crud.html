@@ -1,0 +1,193 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h2 class="h4 mb-0">Gestión Autores</h2>
+  <button class="btn btn-success btn-sm" (click)="nuevo()">➕ Nuevo Autor</button>
+</div>
+
+@if (mensaje()) {
+  <div class="alert alert-success py-2 d-flex justify-content-between align-items-center">
+    <span>{{ mensaje() }}</span>
+    <button type="button" class="btn-close" aria-label="Cerrar" (click)="mensaje.set(null)"></button>
+  </div>
+}
+@if (error()) {
+  <div class="alert alert-danger py-2 d-flex justify-content-between align-items-center">
+    <span>{{ error() }}</span>
+    <button type="button" class="btn-close" aria-label="Cerrar" (click)="error.set(null)"></button>
+  </div>
+}
+
+<!-- [1] filtro (Enter), [2] Activos / Bajas / Todos -->
+<div class="row g-2 align-items-end mb-3">
+  <div class="col-12 col-md-6">
+    <label class="form-label small mb-1">Filtro (nombre y apellidos)</label>
+    <input
+      type="text"
+      class="form-control form-control-sm"
+      placeholder="Escribe y presiona Enter..."
+      [value]="filtro()"
+      (input)="filtro.set($any($event.target).value)"
+      (keyup.enter)="onFiltroEnter()"
+    />
+  </div>
+
+  <div class="col-12 col-md-6">
+    <label class="form-label small mb-1 d-block">Estado</label>
+    <div class="btn-group btn-group-sm" role="group">
+      <input type="radio" class="btn-check" name="estadoFiltro" id="f-activos" [checked]="estadoFiltro() === '1'" (change)="onCambioEstado('1')" />
+      <label class="btn btn-outline-success" for="f-activos">Activos</label>
+
+      <input type="radio" class="btn-check" name="estadoFiltro" id="f-bajas" [checked]="estadoFiltro() === '0'" (change)="onCambioEstado('0')" />
+      <label class="btn btn-outline-danger" for="f-bajas">Bajas</label>
+
+      <input type="radio" class="btn-check" name="estadoFiltro" id="f-todos" [checked]="estadoFiltro() === ''" (change)="onCambioEstado('')" />
+      <label class="btn btn-outline-secondary" for="f-todos">Todos</label>
+    </div>
+  </div>
+</div>
+
+@if (cargando()) {
+  <p>Cargando...</p>
+} @else {
+  <div class="table-responsive">
+    <table class="table table-striped table-hover align-middle bg-white shadow-sm">
+      <thead class="table-light">
+        <tr>
+          <th>Apellidos y Nombres</th>
+          <th class="text-center">Estado</th>
+          <th class="text-center">M</th>
+          <th class="text-center">B</th>
+          <th class="text-center">H</th>
+          <th class="text-center">V</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (a of items(); track a.coda) {
+          <tr>
+            <td>{{ a.nombreCompleto }}</td>
+            <td class="text-center">
+              <span [title]="a.estado === 1 ? 'Activo' : 'De baja'">
+                {{ a.estado === 1 ? '👍' : '👎' }}
+              </span>
+            </td>
+            <td class="text-center">
+              <button class="btn btn-sm btn-outline-primary" title="Modificar" (click)="editar(a)">✏️</button>
+            </td>
+            <td class="text-center">
+              @if (a.estado === 1) {
+                <button class="btn btn-sm btn-outline-danger" title="Eliminar" (click)="eliminar(a)">🗑️</button>
+              }
+            </td>
+            <td class="text-center">
+              @if (a.estado !== 1) {
+                <button class="btn btn-sm btn-outline-success" title="Habilitar" (click)="habilitar(a)">🔁</button>
+              }
+            </td>
+            <td class="text-center">
+              <button class="btn btn-sm btn-outline-secondary" title="Ver / imprimir datos" (click)="ver(a)">🖨️</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6" class="text-center text-secondary">Sin registros</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- [3] Paginador: 15 elementos por pagina -->
+  <app-paginador
+    [pagina]="pagina()"
+    [totalPaginas]="totalPaginas()"
+    [totalElementos]="totalElementos()"
+    (cambiar)="irAPagina($event)"
+  />
+}
+
+<!-- ============ B-9.1 / B-9.2: formulario Nuevo / Modificar autor ============ -->
+@if (formAbierto()) {
+  <div class="modal fade show d-block modal-fondo" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">{{ editando() ? 'Modificar Datos del Autor ..' : 'Adicionar Nuevo Autor ..' }}</h5>
+          <button type="button" class="btn-close" aria-label="Cerrar" (click)="cerrarForm()"></button>
+        </div>
+
+        <form [formGroup]="form" (ngSubmit)="guardar()">
+          <div class="modal-body">
+            <div class="row g-2">
+              <div class="col-12">
+                <label class="form-label">Nombre</label>
+                <input type="text" class="form-control" formControlName="nombre" maxlength="60"
+                  [class.is-invalid]="form.controls.nombre.invalid && form.controls.nombre.touched" />
+              </div>
+              <div class="col-6">
+                <label class="form-label">Ap. Paterno</label>
+                <input type="text" class="form-control" formControlName="ap" maxlength="40" />
+              </div>
+              <div class="col-6">
+                <label class="form-label">Ap. Materno</label>
+                <input type="text" class="form-control" formControlName="am" maxlength="40" />
+              </div>
+              <div class="col-12">
+                <label class="form-label d-block">Género</label>
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input" type="radio" formControlName="genero" value="M" id="aut-gen-m" />
+                  <label class="form-check-label" for="aut-gen-m">Masculino</label>
+                </div>
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input" type="radio" formControlName="genero" value="F" id="aut-gen-f" />
+                  <label class="form-check-label" for="aut-gen-f">Femenino</label>
+                </div>
+              </div>
+            </div>
+
+            @if (formError()) {
+              <div class="alert alert-danger py-2 mt-3 mb-0">{{ formError() }}</div>
+            }
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" (click)="cerrarForm()">Cancelar</button>
+            <button type="submit" class="btn btn-primary" [disabled]="guardando()">
+              {{ guardando() ? 'Guardando...' : (editando() ? 'Modificar' : 'Guardar') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ============ Ver / imprimir los datos completos del autor (icono V) ============ -->
+@if (detalle(); as d) {
+  <div class="modal fade show d-block modal-fondo" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content zona-impresion">
+        <div class="modal-header">
+          <h5 class="modal-title">Datos del Autor</h5>
+          <button type="button" class="btn-close no-imprimir" aria-label="Cerrar" (click)="cerrarDetalle()"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-1"><strong>Código:</strong> {{ d.coda }}</p>
+          <p class="mb-1"><strong>Nombre:</strong> {{ d.nombre }}</p>
+          <p class="mb-1"><strong>Apellido paterno:</strong> {{ d.ap || 'Sin registrar' }}</p>
+          <p class="mb-1"><strong>Apellido materno:</strong> {{ d.am || 'Sin registrar' }}</p>
+          <p class="mb-1">
+            <strong>Género:</strong>
+            {{ d.genero === 'F' ? 'Femenino' : (d.genero === 'M' ? 'Masculino' : 'Sin registrar') }}
+          </p>
+          <p class="mb-0"><strong>Estado:</strong> {{ d.estado === 1 ? 'Activo' : 'De baja' }}</p>
+        </div>
+        <div class="modal-footer no-imprimir">
+          <button type="button" class="btn btn-outline-secondary" (click)="imprimir()">🖨️ Imprimir</button>
+          <button type="button" class="btn btn-secondary" (click)="cerrarDetalle()">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ============ B-5: ventana de dialogo generica (confirmacion) ============ -->
+@if (confirmacion(); as c) {
+  <app-confirm-dialog [mensaje]="c.mensaje" (aceptar)="confirmar()" (cancelar)="cancelarConfirmacion()" />
+}

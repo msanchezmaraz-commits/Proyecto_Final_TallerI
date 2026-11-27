@@ -1,0 +1,373 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h2 class="h4 mb-0">Gestión Usuarios</h2>
+  <button class="btn btn-success btn-sm" (click)="nuevo()">➕ Nuevo Personal</button>
+</div>
+
+@if (mensaje()) {
+  <div class="alert alert-success py-2 d-flex justify-content-between align-items-center">
+    <span>{{ mensaje() }}</span>
+    <button type="button" class="btn-close" aria-label="Cerrar" (click)="mensaje.set(null)"></button>
+  </div>
+}
+@if (error()) {
+  <div class="alert alert-danger py-2 d-flex justify-content-between align-items-center">
+    <span>{{ error() }}</span>
+    <button type="button" class="btn-close" aria-label="Cerrar" (click)="error.set(null)"></button>
+  </div>
+}
+
+<!-- [2] filtro, [6] Activos/Bajas/Todos, [10] Tipo Personal -->
+<div class="row g-2 align-items-end mb-3">
+  <div class="col-12 col-md-4">
+    <label class="form-label small mb-1">Filtro (nombre y apellidos)</label>
+    <input
+      type="text"
+      class="form-control form-control-sm"
+      placeholder="Escribe y presiona Enter..."
+      [value]="filtro()"
+      (input)="filtro.set($any($event.target).value)"
+      (keyup.enter)="onFiltroEnter()"
+    />
+  </div>
+
+  <div class="col-12 col-md-4">
+    <label class="form-label small mb-1 d-block">Estado</label>
+    <div class="btn-group btn-group-sm" role="group">
+      <input type="radio" class="btn-check" name="estadoFiltro" id="f-todos" [checked]="estadoFiltro() === ''" (change)="onCambioEstado('')" />
+      <label class="btn btn-outline-secondary" for="f-todos">Todos</label>
+
+      <input type="radio" class="btn-check" name="estadoFiltro" id="f-activos" [checked]="estadoFiltro() === '1'" (change)="onCambioEstado('1')" />
+      <label class="btn btn-outline-success" for="f-activos">Activos</label>
+
+      <input type="radio" class="btn-check" name="estadoFiltro" id="f-bajas" [checked]="estadoFiltro() === '0'" (change)="onCambioEstado('0')" />
+      <label class="btn btn-outline-danger" for="f-bajas">Bajas</label>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-4">
+    <label class="form-label small mb-1">Tipo Personal</label>
+    <select
+      class="form-select form-select-sm"
+      [value]="tipoperFiltro()"
+      (change)="onCambioTipo($any($event.target).value)"
+    >
+      <option value="">Todos</option>
+      <option value="A">Administrativos</option>
+      <option value="P">Público</option>
+    </select>
+  </div>
+</div>
+
+@if (cargando()) {
+  <p>Cargando...</p>
+} @else {
+  <div class="table-responsive">
+    <table class="table table-striped table-hover align-middle bg-white shadow-sm">
+      <thead class="table-light">
+        <tr>
+          <th>Foto</th>
+          <th>Apellidos y Nombres</th>
+          <th class="text-center">Estado</th>
+          <th class="text-center">M</th>
+          <th class="text-center">B/H</th>
+          <th class="text-center">V</th>
+          <th class="text-center">K</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of items(); track p.codper) {
+          <tr>
+            <td>
+              <img [src]="fotoService.url(p.codper)" class="foto-mini rounded-circle" alt="Foto" />
+            </td>
+            <td>{{ p.nombreCompleto }}</td>
+            <td class="text-center">
+              <span [title]="p.estado === 1 ? 'Activo' : 'De baja'">
+                {{ p.estado === 1 ? '👍' : '👎' }}
+              </span>
+            </td>
+            <td class="text-center">
+              <button class="btn btn-sm btn-outline-primary" title="Modificar" (click)="editar(p)">✏️</button>
+            </td>
+            <td class="text-center">
+              @if (p.estado === 1) {
+                <button class="btn btn-sm btn-outline-danger" title="Eliminar" (click)="eliminar(p)">🗑️</button>
+              } @else {
+                <button class="btn btn-sm btn-outline-success" title="Habilitar" (click)="habilitar(p)">🔁</button>
+              }
+            </td>
+            <td class="text-center">
+              <button class="btn btn-sm btn-outline-secondary" title="Ver detalle" (click)="ver(p)">🖨️</button>
+            </td>
+            <td class="text-center">
+              @if (p.tieneAcceso) {
+                <button class="btn btn-sm btn-outline-warning" title="Modificar datos de acceso" (click)="abrirAcceso(p)">🔓</button>
+              } @else {
+                <button class="btn btn-sm btn-outline-dark" title="Asignar datos de acceso" (click)="abrirAcceso(p)">🔒</button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="text-center text-secondary">Sin registros</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- [9] Paginador: 15 elementos por pagina -->
+  @if (totalPaginas() > 1) {
+    <nav class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <span class="text-secondary small">{{ totalElementos() }} registro(s)</span>
+      <ul class="pagination pagination-sm mb-0">
+        <li class="page-item" [class.disabled]="pagina() === 0">
+          <button class="page-link" (click)="irAPagina(pagina() - 1)">&laquo;</button>
+        </li>
+        @for (p of paginasVisibles(); track p) {
+          <li class="page-item" [class.active]="p === pagina()">
+            <button class="page-link" (click)="irAPagina(p)">{{ p + 1 }}</button>
+          </li>
+        }
+        <li class="page-item" [class.disabled]="pagina() >= totalPaginas() - 1">
+          <button class="page-link" (click)="irAPagina(pagina() + 1)">&raquo;</button>
+        </li>
+      </ul>
+    </nav>
+  }
+}
+
+<!-- ============ B-4.1 / B-4.2: formulario Nuevo / Modificar persona ============ -->
+@if (formAbierto()) {
+  <div class="modal fade show d-block modal-fondo" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">{{ editando() ? 'Modificar Datos de la Persona' : 'Adicionar Nueva Persona' }}</h5>
+          <button type="button" class="btn-close" aria-label="Cerrar" (click)="cerrarForm()"></button>
+        </div>
+
+        <form [formGroup]="form" (ngSubmit)="guardar()">
+          <div class="modal-body">
+            @if (formError()) {
+              <div class="alert alert-danger py-2 mb-3">{{ formError() }}</div>
+            }
+            <div class="row g-2">
+              <div class="col-12">
+                <label class="form-label">Cédula</label>
+                <input type="text" class="form-control" formControlName="ci"
+                  [class.is-invalid]="form.controls.ci.invalid && form.controls.ci.touched" />
+              </div>
+              <div class="col-12">
+                <label class="form-label">Nombre</label>
+                <input type="text" class="form-control" formControlName="nombre"
+                  [class.is-invalid]="form.controls.nombre.invalid && form.controls.nombre.touched" />
+              </div>
+              <div class="col-6">
+                <label class="form-label">Ap. Paterno</label>
+                <input type="text" class="form-control" formControlName="ap" />
+              </div>
+              <div class="col-6">
+                <label class="form-label">Ap. Materno</label>
+                <input type="text" class="form-control" formControlName="am" />
+              </div>
+
+              <div class="col-6">
+                <label class="form-label d-block">Género</label>
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input" type="radio" formControlName="genero" value="M" id="gen-m" />
+                  <label class="form-check-label" for="gen-m">Masculino</label>
+                </div>
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input" type="radio" formControlName="genero" value="F" id="gen-f" />
+                  <label class="form-check-label" for="gen-f">Femenino</label>
+                </div>
+              </div>
+              <div class="col-6">
+                <label class="form-label">Tipo Personal</label>
+                <select class="form-select" formControlName="tipoper">
+                  <option value="A">Administrativo</option>
+                  <option value="P">Público</option>
+                </select>
+              </div>
+
+              @if (editando()) {
+                <div class="col-12">
+                  <label class="form-label">Estado</label>
+                  <select class="form-select" formControlName="estado">
+                    <option [ngValue]="1">Activo</option>
+                    <option [ngValue]="0">De baja</option>
+                  </select>
+                </div>
+              }
+
+              <div class="col-12">
+                <label class="form-label">Foto</label>
+                <div class="d-flex align-items-center gap-3">
+                  <img
+                    [src]="fotoVistaPrevia() ?? fotoService.url(editando()?.codper)"
+                    class="foto-form rounded-circle"
+                    alt="Foto"
+                  />
+                  <div class="flex-grow-1">
+                    <input
+                      #selectorFoto
+                      type="file"
+                      class="d-none"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      (change)="onFotoSeleccionada($event)"
+                    />
+                    <div class="input-group input-group-sm mb-1">
+                      <input
+                        type="text"
+                        class="form-control"
+                        [value]="archivoFoto()?.name ?? ''"
+                        placeholder="Ningún archivo seleccionado"
+                        readonly
+                      />
+                      <button type="button" class="btn btn-outline-secondary" (click)="selectorFoto.click()">Browse</button>
+                    </div>
+                    @if (editando()) {
+                      <button type="button" class="btn btn-sm btn-outline-danger" (click)="eliminarFoto()">Eliminar foto</button>
+                    }
+                  </div>
+                </div>
+                <div class="form-text">Se guarda en el backend con el código de la persona. Si no hay foto, se usa la de por defecto.</div>
+              </div>
+
+              <div class="col-12">
+                <label class="form-label d-flex justify-content-between align-items-center">
+                  <span>Número Telefónico</span>
+                  <button type="button" class="btn btn-sm btn-outline-primary" (click)="agregarTelefono()">➕</button>
+                </label>
+                @for (tel of telefonos(); track $index) {
+                  <div class="input-group input-group-sm mb-1">
+                    <input
+                      type="text"
+                      class="form-control"
+                      [value]="tel"
+                      (input)="cambiarTelefono($index, $any($event.target).value)"
+                      placeholder="Número de teléfono"
+                    />
+                    @if (telefonos().length > 1) {
+                      <button type="button" class="btn btn-outline-danger" (click)="quitarTelefono($index)">✕</button>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+
+            
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" (click)="cerrarForm()">Cancelar</button>
+            <button type="submit" class="btn btn-primary" [disabled]="guardando()">
+              {{ guardando() ? 'Guardando...' : (editando() ? 'Modificar' : 'Guardar') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ============ B-4.5 / B-4.6: datos de acceso ============ -->
+@if (accesoAbierto()) {
+  <div class="modal fade show d-block modal-fondo" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">{{ accesoModo() === 'asignar' ? 'Asignar Datos de Acceso' : 'Modificar Datos de Acceso' }}</h5>
+          <button type="button" class="btn-close" aria-label="Cerrar" (click)="cerrarAcceso()"></button>
+        </div>
+
+        <form [formGroup]="accesoForm" (ngSubmit)="guardarAcceso()">
+          <div class="modal-body">
+            <p class="text-secondary small mb-3">
+              [Datos de la persona] {{ accesoPersona()?.nombreCompleto }}
+            </p>
+
+            <label class="form-label">Nombre del Usuario</label>
+            <input
+              type="text"
+              class="form-control mb-3"
+              formControlName="login"
+              [readOnly]="accesoModo() === 'modificar'"
+              [class.is-invalid]="accesoForm.controls.login.invalid && accesoForm.controls.login.touched"
+            />
+
+            <label class="form-label">Password</label>
+            <input type="password" class="form-control mb-3" formControlName="password"
+              [class.is-invalid]="accesoForm.controls.password.invalid && accesoForm.controls.password.touched" />
+
+            <label class="form-label">Repetir Password</label>
+            <input type="password" class="form-control" formControlName="repetirPassword"
+              [class.is-invalid]="accesoForm.controls.repetirPassword.invalid && accesoForm.controls.repetirPassword.touched" />
+
+            @if (accesoError()) {
+              <div class="alert alert-danger py-2 mt-3 mb-0">{{ accesoError() }}</div>
+            }
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" (click)="cerrarAcceso()">Cancelar</button>
+            <button type="submit" class="btn btn-primary" [disabled]="accesoGuardando()">
+              {{ accesoGuardando() ? 'Guardando...' : (accesoModo() === 'asignar' ? 'Guardar' : 'Modificar') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ============ Ver detalle ============ -->
+@if (detalle(); as d) {
+  <div class="modal fade show d-block modal-fondo" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Detalle de la persona</h5>
+          <button type="button" class="btn-close" aria-label="Cerrar" (click)="cerrarDetalle()"></button>
+        </div>
+        <div class="modal-body">
+          <div class="text-center mb-3">
+            <img [src]="fotoService.url(d.codper)" class="foto-detalle rounded-circle" alt="Foto" />
+          </div>
+          <p class="mb-1"><strong>Nombre completo:</strong> {{ d.nombreCompleto }}</p>
+          <p class="mb-1"><strong>Cédula:</strong> {{ d.ci }}</p>
+          <p class="mb-1"><strong>Género:</strong> {{ d.genero === 'F' ? 'Femenino' : 'Masculino' }}</p>
+          <p class="mb-1"><strong>Tipo:</strong> {{ d.tipoper === 'A' ? 'Administrativo' : 'Público' }}</p>
+          <p class="mb-1"><strong>Estado:</strong> {{ d.estado === 1 ? 'Activo' : 'De baja' }}</p>
+          <p class="mb-1">
+            <strong>Teléfonos:</strong>
+            {{ d.telefonos.length > 0 ? d.telefonos.join(', ') : 'Sin registrar' }}
+          </p>
+          <p class="mb-0">
+            <strong>Acceso al sistema:</strong>
+            {{ d.tieneAcceso ? ('Sí (usuario: ' + d.loginAsignado + ')') : 'No tiene' }}
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="cerrarDetalle()">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ============ B-5: ventana de dialogo generica (confirmacion) ============ -->
+@if (confirmacion(); as c) {
+  <div class="modal fade show d-block modal-fondo modal-confirmacion" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content text-center">
+        <div class="modal-body py-4">
+          <p class="mb-4">{{ c.mensaje }}</p>
+          <div class="d-flex justify-content-center gap-2">
+            <button type="button" class="btn btn-primary px-4" (click)="confirmar()">Aceptar</button>
+            <button type="button" class="btn btn-secondary px-4" (click)="cancelarConfirmacion()">Cancelar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}

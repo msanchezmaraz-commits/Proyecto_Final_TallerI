@@ -1,0 +1,81 @@
+.sidebar {
+  overflow-y: auto;
+  width: clamp(12rem, 20vw, 16.25rem);
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  transform: translateX(-100%);
+  transition: transform 0.2s ease;
+  z-index: 1045;
+}
+
+.sidebar.sidebar-abierta {
+  transform: translateX(0);
+}
+
+.sidebar-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 1040;
+}
+
+@media (min-width: 768px) {
+  .sidebar {
+    position: static;
+    transform: none;
+  }
+}
+
+.link-menu:hover {
+  color: white !important;
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.icono-usuario {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  overflow: hidden;
+}
+
+.icono-foto {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.foto-panel {
+  width: 6rem;
+  height: 6rem;
+  object-fit: cover;
+  background: #e5e7eb;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1030;
+}
+
+.panel-usuario {
+  position: absolute;
+  top: 3rem;
+  right: 0;
+  width: 14rem;
+  z-index: 1040;
+}
+
+.foto-placeholder {
+  width: 4rem;
+  height: 4rem;
+  background: #e5e7eb;
+}
+
+.content-area {
+  background: #f4f6f8;
+}

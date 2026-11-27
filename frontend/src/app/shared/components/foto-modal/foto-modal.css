@@ -1,0 +1,12 @@
+.modal-fondo {
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1060;
+  overflow-y: auto;
+}
+
+.foto-preview {
+  width: 8rem;
+  height: 8rem;
+  object-fit: cover;
+  background: #e5e7eb;
+}

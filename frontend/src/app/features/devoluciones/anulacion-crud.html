@@ -1,0 +1,115 @@
+<h2 class="h4 mb-3">Anular Devoluciones</h2>
+
+@if (mensaje()) {
+  <div class="alert alert-success py-2 d-flex justify-content-between align-items-center">
+    <span>{{ mensaje() }}</span>
+    <button type="button" class="btn-close" aria-label="Cerrar" (click)="mensaje.set(null)"></button>
+  </div>
+}
+@if (error()) {
+  <div class="alert alert-danger py-2 d-flex justify-content-between align-items-center">
+    <span>{{ error() }}</span>
+    <button type="button" class="btn-close" aria-label="Cerrar" (click)="error.set(null)"></button>
+  </div>
+}
+
+<!-- [1] fecha inicio, [2] fecha fin, [3] estudiante, [4] Activos / Bajas / Todos -->
+<div class="row g-2 align-items-end mb-3">
+  <div class="col-6 col-md-2">
+    <label class="form-label small mb-1">Fecha Inicio</label>
+    <input type="date" class="form-control form-control-sm" [value]="fechaIni()"
+      (change)="fechaIni.set($any($event.target).value); recargar()" />
+  </div>
+  <div class="col-6 col-md-2">
+    <label class="form-label small mb-1">Fecha Fin</label>
+    <input type="date" class="form-control form-control-sm" [value]="fechaFin()"
+      (change)="fechaFin.set($any($event.target).value); recargar()" />
+  </div>
+  <div class="col-12 col-md-4">
+    <label class="form-label small mb-1">Estudiante</label>
+    <input type="text" class="form-control form-control-sm" placeholder="Nombre y apellido, Enter..."
+      [value]="estudianteFiltro()" (input)="estudianteFiltro.set($any($event.target).value)" (keyup.enter)="recargar()" />
+  </div>
+  <div class="col-12 col-md-4">
+    <label class="form-label small mb-1 d-block">Estado</label>
+    <div class="btn-group btn-group-sm" role="group">
+      <input type="radio" class="btn-check" name="estadoDev" id="a-activos" [checked]="estadoFiltro() === '1'" (change)="onCambioEstado('1')" />
+      <label class="btn btn-outline-success" for="a-activos">Activos</label>
+      <input type="radio" class="btn-check" name="estadoDev" id="a-bajas" [checked]="estadoFiltro() === '0'" (change)="onCambioEstado('0')" />
+      <label class="btn btn-outline-danger" for="a-bajas">Bajas</label>
+      <input type="radio" class="btn-check" name="estadoDev" id="a-todos" [checked]="estadoFiltro() === ''" (change)="onCambioEstado('')" />
+      <label class="btn btn-outline-secondary" for="a-todos">Todos</label>
+    </div>
+  </div>
+</div>
+
+@if (cargando()) {
+  <p>Cargando...</p>
+} @else {
+  <div class="table-responsive">
+    <table class="table table-striped table-hover align-middle bg-white shadow-sm">
+      <thead class="table-light">
+        <tr>
+          <th class="text-center">#</th>
+          <th>Cod.Dev.</th>
+          <th>Fecha</th>
+          <th>Estudiante</th>
+          <th>Cod.Pres.</th>
+          <th class="text-center">Estado</th>
+          <th class="text-center">B</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (d of items(); track d.codd) {
+          <tr [class.table-primary]="seleccionado()?.codd === d.codd">
+            <td class="text-center">
+              <input type="radio" name="devSel" [checked]="seleccionado()?.codd === d.codd" (change)="seleccionar(d)" />
+            </td>
+            <td>{{ d.codd }}</td>
+            <td>{{ mostrarFecha(d.fecha) }}</td>
+            <td>{{ d.estudiante }}</td>
+            <td>{{ d.codp }}</td>
+            <td class="text-center">
+              <span [title]="d.estado === 1 ? 'Activo' : 'Anulado'">{{ d.estado === 1 ? '👍' : '👎' }}</span>
+            </td>
+            <td class="text-center">
+              @if (d.estado === 1) {
+                <button class="btn btn-sm btn-outline-danger" title="Anular devolución" (click)="anular(d)">🗑️</button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="text-center text-secondary">Sin registros</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <app-paginador [pagina]="pagina()" [totalPaginas]="totalPaginas()" [totalElementos]="totalElementos()" (cambiar)="irAPagina($event)" />
+}
+
+<!-- ============ DETALLE DE DEVOLUCIONES ============ -->
+<div class="card shadow-sm mt-4">
+  <div class="card-body">
+    <h3 class="h6 text-uppercase mb-2">Detalle de devoluciones</h3>
+    @if (!seleccionado()) {
+      <p class="text-secondary mb-0">Seleccione una devolución de la lista.</p>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light"><tr><th>Cod.Inv.</th><th>Título Ejemplar</th></tr></thead>
+          <tbody>
+            @for (x of detalle(); track x.codinv) {
+              <tr><td>{{ x.codinv }}</td><td>{{ x.titulo }}</td></tr>
+            } @empty {
+              <tr><td colspan="2" class="text-center text-secondary">Sin ejemplares</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>
+
+@if (confirmacion(); as c) {
+  <app-confirm-dialog [mensaje]="c.mensaje" (aceptar)="confirmar()" (cancelar)="cancelarConfirmacion()" />
+}

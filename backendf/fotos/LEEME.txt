@@ -1,0 +1,13 @@
+CARPETA DE FOTOS DEL BACKEND
+============================
+Aqui se guardan las fotos de las personas. Cada foto se llama igual que el
+codigo de la persona (CODPER de la tabla PERSONAS):
+
+    1.webp   -> foto de la persona con CODPER = 1
+    7.png    -> foto de la persona con CODPER = 7
+
+default-user.svg es la foto por defecto: se muestra a quien no tiene foto.
+
+Las fotos se cambian desde el sistema (icono de usuario -> Cambiar foto, o desde
+la pantalla Personal), y se eliminan con "Eliminar foto". No hace falta tocar
+esta carpeta a mano.

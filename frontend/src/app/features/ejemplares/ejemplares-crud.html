@@ -1,0 +1,206 @@
+<h2 class="h4 mb-3">Gestión de Ejemplares</h2>
+
+@if (mensaje()) {
+  <div class="alert alert-success py-2 d-flex justify-content-between align-items-center">
+    <span>{{ mensaje() }}</span>
+    <button type="button" class="btn-close" aria-label="Cerrar" (click)="mensaje.set(null)"></button>
+  </div>
+}
+@if (error()) {
+  <div class="alert alert-danger py-2 d-flex justify-content-between align-items-center">
+    <span>{{ error() }}</span>
+    <button type="button" class="btn-close" aria-label="Cerrar" (click)="error.set(null)"></button>
+  </div>
+}
+
+<!-- Filtros de textos -->
+<div class="row g-2 align-items-end mb-3">
+  <div class="col-12 col-md-3">
+    <label class="form-label small mb-1">Filtro (título o autor)</label>
+    <input type="text" class="form-control form-control-sm" placeholder="Escribe y presiona Enter..."
+      [value]="filtro()" (input)="filtro.set($any($event.target).value)" (keyup.enter)="onFiltroEnter()" />
+  </div>
+  <div class="col-6 col-md-2">
+    <label class="form-label small mb-1">Editorial</label>
+    <select class="form-select form-select-sm" (change)="onCambioEditorial($any($event.target).value)">
+      <option value="">Editoriales..</option>
+      @for (e of editoriales(); track e.id) {
+        <option [value]="e.id">{{ e.nombre }}</option>
+      }
+    </select>
+  </div>
+  <div class="col-6 col-md-2">
+    <label class="form-label small mb-1">Áreas</label>
+    <select class="form-select form-select-sm" (change)="onCambioArea($any($event.target).value)">
+      <option value="">Áreas ..</option>
+      @for (a of areas(); track a.id) {
+        <option [value]="a.id">{{ a.nombre }}</option>
+      }
+    </select>
+  </div>
+  <div class="col-6 col-md-2">
+    <label class="form-label small mb-1">Tipos</label>
+    <select class="form-select form-select-sm" (change)="onCambioTipo($any($event.target).value)">
+      <option value="">Tipos ..</option>
+      @for (t of tipos(); track t.id) {
+        <option [value]="t.id">{{ t.nombre }}</option>
+      }
+    </select>
+  </div>
+  <div class="col-6 col-md-3">
+    <label class="form-label small mb-1 d-block">Estado</label>
+    <div class="btn-group btn-group-sm" role="group">
+      <input type="radio" class="btn-check" name="estadoTx" id="e-activos" [checked]="estadoTexto() === '1'" (change)="onCambioEstadoTexto('1')" />
+      <label class="btn btn-outline-success" for="e-activos">Activos</label>
+      <input type="radio" class="btn-check" name="estadoTx" id="e-bajas" [checked]="estadoTexto() === '0'" (change)="onCambioEstadoTexto('0')" />
+      <label class="btn btn-outline-danger" for="e-bajas">Bajas</label>
+      <input type="radio" class="btn-check" name="estadoTx" id="e-todos" [checked]="estadoTexto() === ''" (change)="onCambioEstadoTexto('')" />
+      <label class="btn btn-outline-secondary" for="e-todos">Todos</label>
+    </div>
+  </div>
+</div>
+
+<!-- Lista de textos con radio (#) -->
+@if (cargandoTextos()) {
+  <p>Cargando...</p>
+} @else {
+  <div class="table-responsive">
+    <table class="table table-striped table-hover align-middle bg-white shadow-sm">
+      <thead class="table-light">
+        <tr>
+          <th class="text-center">#</th>
+          <th>Título</th>
+          <th>Área</th>
+          <th>Editorial</th>
+          <th>Tipos</th>
+          <th class="text-center">Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (t of textos(); track t.codt) {
+          <tr [class.table-primary]="seleccionado()?.codt === t.codt" (click)="seleccionar(t)" role="button">
+            <td class="text-center">
+              <input type="radio" name="textoSel" [checked]="seleccionado()?.codt === t.codt" (change)="seleccionar(t)" />
+            </td>
+            <td>{{ t.titulo }}</td>
+            <td>{{ t.area }}</td>
+            <td>{{ t.editorial }}</td>
+            <td>{{ t.tipo }}</td>
+            <td class="text-center">{{ t.estado === 1 ? '👍' : '👎' }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6" class="text-center text-secondary">Sin registros</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <app-paginador [pagina]="paginaTexto()" [totalPaginas]="totalPaginasTexto()" [totalElementos]="totalElementosTexto()" (cambiar)="irAPaginaTexto($event)" />
+}
+
+<!-- ============ DETALLE DE EJEMPLARES ============ -->
+<div class="card shadow-sm mt-4">
+  <div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <h3 class="h6 mb-0 text-uppercase">
+        Detalle de ejemplares
+        @if (seleccionado(); as s) {
+          <span class="text-secondary text-capitalize">— {{ s.titulo }}</span>
+        }
+      </h3>
+      <div class="d-flex align-items-center gap-2">
+        <div class="btn-group btn-group-sm" role="group">
+          <input type="radio" class="btn-check" name="estadoEj" id="ej-activos" [checked]="estadoEj() === '1'" (change)="onCambioEstadoEj('1')" />
+          <label class="btn btn-outline-success" for="ej-activos">Activos</label>
+          <input type="radio" class="btn-check" name="estadoEj" id="ej-bajas" [checked]="estadoEj() === '0'" (change)="onCambioEstadoEj('0')" />
+          <label class="btn btn-outline-danger" for="ej-bajas">Bajas</label>
+        </div>
+        <button class="btn btn-success btn-sm" [disabled]="!seleccionado()" (click)="nuevo()" title="Adicionar nuevo ejemplar">➕ Nuevo Ejemplar</button>
+      </div>
+    </div>
+
+    @if (!seleccionado()) {
+      <p class="text-secondary mb-0">Seleccione un texto de la lista para gestionar sus ejemplares.</p>
+    } @else {
+      <div class="table-responsive">
+        <table class="table table-sm table-striped align-middle mb-2">
+          <thead class="table-light">
+            <tr>
+              <th>CodInv.</th>
+              <th class="text-center">Disponible</th>
+              <th class="text-center">Estado</th>
+              <th class="text-center">M</th>
+              <th class="text-center">B</th>
+              <th class="text-center">H</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of ejemplares(); track e.codinv) {
+              <tr>
+                <td>{{ e.codinv }}</td>
+                <td class="text-center">
+                  <span class="badge" [class.text-bg-success]="e.disponible === 1" [class.text-bg-warning]="e.disponible !== 1">
+                    {{ e.disponible === 1 ? 'Libre' : 'Ocupado' }}
+                  </span>
+                </td>
+                <td class="text-center">{{ e.estado === 1 ? '👍' : '👎' }}</td>
+                <td class="text-center">
+                  <button class="btn btn-sm btn-outline-primary" title="Modificar" (click)="editar(e)">✏️</button>
+                </td>
+                <td class="text-center">
+                  @if (e.estado === 1) {
+                    <button class="btn btn-sm btn-outline-danger" title="Eliminar" (click)="eliminar(e)">🗑️</button>
+                  }
+                </td>
+                <td class="text-center">
+                  @if (e.estado !== 1) {
+                    <button class="btn btn-sm btn-outline-success" title="Habilitar" (click)="habilitar(e)">🔁</button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6" class="text-center text-secondary">Sin ejemplares</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <!-- [2] Paginador: 10 elementos por pagina -->
+      <app-paginador [pagina]="paginaEj()" [totalPaginas]="totalPaginasEj()" [totalElementos]="totalElementosEj()" (cambiar)="irAPaginaEj($event)" />
+    }
+  </div>
+</div>
+
+<!-- ============ B-11.1 Adicionar / B-11.2 Modificar ============ -->
+@if (modal(); as m) {
+  <div class="modal fade show d-block modal-fondo" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">{{ m === 'nuevo' ? 'Adicionar Nuevo Ejemplar ..' : 'Modificar Datos del Ejemplar ..' }}</h5>
+          <button type="button" class="btn-close" aria-label="Cerrar" (click)="cerrarModal()"></button>
+        </div>
+        <div class="modal-body">
+          @if (m === 'modificar') {
+            <label class="form-label mb-1">Dato anterior</label>
+            <input type="text" class="form-control mb-2" [value]="invAnterior()" disabled />
+          }
+          <label class="form-label mb-1">{{ m === 'nuevo' ? 'Nro. Inventario:' : 'Nro. Inventario Nuevo:' }}</label>
+          <input type="number" class="form-control" min="1" [value]="invNuevo()" (input)="invNuevo.set($any($event.target).value)" (keyup.enter)="guardar()" />
+          @if (formError()) {
+            <div class="alert alert-danger py-2 mt-3 mb-0">{{ formError() }}</div>
+          }
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="cerrarModal()">Cancelar</button>
+          <button type="button" class="btn btn-primary" [disabled]="guardando()" (click)="guardar()">
+            {{ guardando() ? 'Guardando...' : (m === 'nuevo' ? 'Guardar' : 'Modificar') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ============ B-5: ventana de dialogo generica (confirmacion) ============ -->
+@if (confirmacion(); as c) {
+  <app-confirm-dialog [mensaje]="c.mensaje" (aceptar)="confirmar()" (cancelar)="cancelarConfirmacion()" />
+}
